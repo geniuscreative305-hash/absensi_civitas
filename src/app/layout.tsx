@@ -1,18 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
-
-const plusJakartaSans = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-  variable: "--font-plus-jakarta-sans",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: "Presensi Civitas INN Al-Farabi",
   description:
     "Sistem Presensi Akademik & Civitas Institut Nasional Nusantara Al-Farabi Pangandaran",
+  icons: {
+    icon: "/logo-alfarabi.png",
+  },
 };
 
 export const viewport: Viewport = {
@@ -28,11 +23,22 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id" className={plusJakartaSans.variable}>
+    <html lang="id">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossOrigin="anonymous"
+        />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet"
+        />
+      </head>
       <body className="overflow-x-hidden w-full max-w-full min-h-screen antialiased">
         {children}
       </body>
     </html>
   );
 }
-
