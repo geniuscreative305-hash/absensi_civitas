@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 export type ToastType = "info" | "success" | "error";
 
@@ -16,11 +16,21 @@ interface ToastProps {
 }
 
 export function Toast({ toast, onDismiss }: ToastProps) {
+  const onDismissRef = useRef(onDismiss);
+
   useEffect(() => {
-    if (!toast) return;
-    const timer = setTimeout(onDismiss, 3600);
+    onDismissRef.current = onDismiss;
+  }, [onDismiss]);
+
+  const toastId = toast?.id;
+
+  useEffect(() => {
+    if (toastId === undefined) return;
+    const timer = setTimeout(() => {
+      onDismissRef.current();
+    }, 3500);
     return () => clearTimeout(timer);
-  }, [toast, onDismiss]);
+  }, [toastId]);
 
   if (!toast) return null;
 
@@ -41,4 +51,3 @@ export function Toast({ toast, onDismiss }: ToastProps) {
     </div>
   );
 }
-
