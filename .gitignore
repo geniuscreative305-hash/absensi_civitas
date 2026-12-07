@@ -1,0 +1,34 @@
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# next.js
+/.next/
+/out/
+
+# production
+/build
+
+# env
+.env
+.env.local
+.env.*.local
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# vercel
+.vercel
+
+# local imports & legacy archive
+*.xlsx
+*.xls
+/legacy-gas/
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
