@@ -96,9 +96,7 @@ export async function POST(request: Request) {
 
     const cleanType = String(body.type ?? "").trim().toUpperCase();
     const cleanLokasi = String(body.lokasi ?? "").trim();
-    const cleanKeterangan =
-      String(body.keterangan ?? "Hadir Tepat Waktu").trim() ||
-      "Hadir Tepat Waktu";
+    const rawKeterangan = String(body.keterangan ?? "").trim().slice(0, 200);
 
     if (cleanType !== "MASUK" && cleanType !== "PULANG") {
       return NextResponse.json(
@@ -118,6 +116,8 @@ export async function POST(request: Request) {
     }
 
     const geofence = await getGeofenceSettings();
+    let isOutsideRadius = false;
+
     if (geofence.isActive) {
       if (!cleanLokasi || !cleanLokasi.includes(",")) {
         return NextResponse.json(
@@ -145,15 +145,25 @@ export async function POST(request: Request) {
         geofence.lng,
       );
       if (distance > geofence.radius) {
-        return NextResponse.json(
-          {
-            success: false,
-            message: `Gagal absen. Anda berada ${Math.round(distance)} m dari kampus (maksimal ${geofence.radius} m).`,
-          },
-          { status: 400 },
-        );
+        isOutsideRadius = true;
       }
     }
+
+    if (cleanType === "MASUK" && isOutsideRadius && rawKeterangan.length < 3) {
+      return NextResponse.json(
+        {
+          success: false,
+          message:
+            "Anda berada di luar radius kampus. Isi keterangan WFH terlebih dahulu (minimal 3 karakter).",
+        },
+        { status: 400 },
+      );
+    }
+
+    const resolvedStatus = isOutsideRadius ? "WFH" : "Hadir";
+    const resolvedKeterangan = isOutsideRadius
+      ? rawKeterangan
+      : rawKeterangan || "Hadir Tepat Waktu";
 
     const now = new Date();
     const todayStr = getJakartaDateStr(now);
@@ -195,8 +205,8 @@ export async function POST(request: Request) {
               jamPulang: null,
               lokasiMasuk: cleanLokasi || null,
               lokasiPulang: null,
-              keterangan: cleanKeterangan,
-              status: "Hadir",
+              keterangan: resolvedKeterangan,
+              status: resolvedStatus,
             })
             .returning();
           createdRow = inserted;
@@ -226,7 +236,10 @@ export async function POST(request: Request) {
 
       return NextResponse.json({
         success: true,
-        message: "Absen Masuk berhasil dicatat.",
+        message:
+          resolvedStatus === "WFH"
+            ? "Absen Masuk (WFH) berhasil dicatat."
+            : "Absen Masuk berhasil dicatat.",
         data: createdRow
           ? {
               idTransaksi: createdRow.idTransaksi,
@@ -265,11 +278,17 @@ export async function POST(request: Request) {
       );
     }
 
+    const updatedKeterangan =
+      isOutsideRadius && rawKeterangan
+        ? `${existing.keterangan} | Pulang: ${rawKeterangan}`.slice(0, 350)
+        : existing.keterangan;
+
     const [updated] = await db
       .update(absensi)
       .set({
         jamPulang: timeStr,
         lokasiPulang: cleanLokasi || existing.lokasiMasuk,
+        keterangan: updatedKeterangan,
       })
       .where(eq(absensi.idTransaksi, existing.idTransaksi))
       .returning();

@@ -385,21 +385,29 @@ export function CivitasApp() {
     setCameraOpen(true);
   };
 
-  const handleConfirmAbsen = async () => {
+  const isOutsideRadius =
+    geofence.isActive &&
+    distanceMeters !== null &&
+    distanceMeters > geofence.radius;
+
+  const handleConfirmAbsen = async (customNote: string) => {
     if (submittingAbsen) return;
 
-    if (geofence.isActive) {
-      if (!gpsCoords) {
-        notify("Koordinat GPS belum terdeteksi. Ketuk bar GPS untuk muat ulang.", "error");
-        return;
-      }
-      if (distanceMeters !== null && distanceMeters > geofence.radius) {
-        notify(
-          `Anda berada ${Math.round(distanceMeters)} m dari kampus (maksimal ${geofence.radius} m).`,
-          "error",
-        );
-        return;
-      }
+    if (geofence.isActive && !gpsCoords) {
+      notify(
+        "Koordinat GPS belum terdeteksi. Ketuk bar GPS untuk muat ulang.",
+        "error",
+      );
+      return;
+    }
+
+    const trimmedNote = customNote.trim();
+    if (isOutsideRadius && cameraType === "MASUK" && trimmedNote.length < 3) {
+      notify(
+        "Anda di luar radius kampus. Isi keterangan WFH terlebih dahulu (minimal 3 karakter).",
+        "error",
+      );
+      return;
     }
 
     setSubmittingAbsen(true);
@@ -410,7 +418,7 @@ export function CivitasApp() {
         body: JSON.stringify({
           type: cameraType,
           lokasi: gpsCoords,
-          keterangan: "Hadir Tepat Waktu",
+          keterangan: isOutsideRadius ? trimmedNote : "Hadir Tepat Waktu",
           selfieConfirmed: true,
         }),
       });
@@ -962,9 +970,22 @@ export function CivitasApp() {
                             {todayRecord.jamPulang ?? "-"}
                           </td>
                           <td className="py-3 px-2.5">
-                            <span className="inline-block px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-md text-[10px] font-semibold">
-                              {todayRecord.keterangan}
-                            </span>
+                            <div className="space-y-1">
+                              <span
+                                className={`inline-block px-2 py-0.5 border rounded-md text-[10px] font-bold ${
+                                  todayRecord.status === "WFH"
+                                    ? "bg-amber-50 text-amber-700 border-amber-200"
+                                    : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                }`}
+                              >
+                                {todayRecord.status}
+                              </span>
+                              {todayRecord.keterangan && (
+                                <p className="text-[11px] text-slate-600 leading-snug break-words">
+                                  {todayRecord.keterangan}
+                                </p>
+                              )}
+                            </div>
                           </td>
                         </tr>
                       )}
@@ -1030,8 +1051,21 @@ export function CivitasApp() {
                             Pulang: {item.jamPulang ?? "-"}
                           </span>
                         </p>
+                        {(item.status === "WFH" ||
+                          (item.keterangan &&
+                            item.keterangan !== "Hadir Tepat Waktu")) && (
+                          <p className="text-[11px] text-slate-600 mt-1 break-words">
+                            Ket: {item.keterangan}
+                          </p>
+                        )}
                       </div>
-                      <span className="px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold rounded-lg shrink-0">
+                      <span
+                        className={`px-2.5 py-1 border text-[10px] font-bold rounded-lg shrink-0 ${
+                          item.status === "WFH"
+                            ? "bg-amber-50 text-amber-700 border-amber-200"
+                            : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                        }`}
+                      >
                         {item.status}
                       </span>
                     </div>
@@ -1119,6 +1153,9 @@ export function CivitasApp() {
         open={cameraOpen}
         absenType={cameraType}
         submitting={submittingAbsen}
+        isOutsideRadius={isOutsideRadius}
+        distanceMeters={distanceMeters}
+        maxRadius={geofence.radius}
         onClose={() => setCameraOpen(false)}
         onConfirmSubmit={handleConfirmAbsen}
       />

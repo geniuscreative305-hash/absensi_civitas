@@ -1381,14 +1381,32 @@ export function AdminApp() {
                           className="py-2.5 flex items-center justify-between gap-3"
                         >
                           <div className="min-w-0">
-                            <p className="font-bold text-xs text-slate-900 break-words">
-                              {item.namaCivitas}
-                            </p>
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <p className="font-bold text-xs text-slate-900 break-words">
+                                {item.namaCivitas}
+                              </p>
+                              <span
+                                className={`px-1.5 py-0.5 text-[10px] font-bold rounded border ${
+                                  item.status === "WFH"
+                                    ? "bg-amber-50 text-amber-700 border-amber-200"
+                                    : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                }`}
+                              >
+                                {item.status}
+                              </span>
+                            </div>
                             <p className="text-[11px] text-slate-500 tabular-nums mt-0.5">
                               {item.tanggal}{" "}
                               <span className="text-slate-300">|</span>{" "}
                               {item.lokasiMasuk || "-"}
                             </p>
+                            {(item.status === "WFH" ||
+                              (item.keterangan &&
+                                item.keterangan !== "Hadir Tepat Waktu")) && (
+                              <p className="text-[11px] text-slate-600 mt-0.5 break-words">
+                                Ket: {item.keterangan}
+                              </p>
+                            )}
                           </div>
                           <div className="text-right text-[11px] shrink-0 tabular-nums">
                             <p className="text-emerald-700 font-bold">

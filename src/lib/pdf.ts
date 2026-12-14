@@ -209,7 +209,9 @@ export async function generateOfficialAttendancePdf({
           item.tanggal,
           item.jamMasuk || "-",
           item.jamPulang || "-",
-          item.status || "Hadir",
+          item.status === "WFH" && item.keterangan
+            ? `WFH (${item.keterangan})`
+            : item.status || "Hadir",
         ])
       : [["-", "Tidak ada data kehadiran untuk filter yang dipilih.", "-", "-", "-", "-"]];
 

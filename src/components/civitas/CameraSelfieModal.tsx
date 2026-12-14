@@ -7,14 +7,20 @@ interface CameraSelfieModalProps {
   open: boolean;
   absenType: "MASUK" | "PULANG";
   submitting: boolean;
+  isOutsideRadius: boolean;
+  distanceMeters: number | null;
+  maxRadius: number;
   onClose: () => void;
-  onConfirmSubmit: () => Promise<void>;
+  onConfirmSubmit: (customNote: string) => Promise<void>;
 }
 
 export function CameraSelfieModal({
   open,
   absenType,
   submitting,
+  isOutsideRadius,
+  distanceMeters,
+  maxRadius,
   onClose,
   onConfirmSubmit,
 }: CameraSelfieModalProps) {
@@ -27,6 +33,7 @@ export function CameraSelfieModal({
     "loading" | "live" | "fallback" | "captured"
   >("loading");
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [customNote, setCustomNote] = useState("");
 
   const stopStream = useCallback(() => {
     if (streamRef.current) {
@@ -95,10 +102,12 @@ export function CameraSelfieModal({
   useEffect(() => {
     if (open) {
       clearPreview();
+      setCustomNote("");
       void startCamera();
     } else {
       stopStream();
       clearPreview();
+      setCustomNote("");
     }
     return () => {
       stopStream();
@@ -167,9 +176,14 @@ export function CameraSelfieModal({
     }
   };
 
+  const requiresNote = isOutsideRadius && absenType === "MASUK";
+  const isNoteValid = !requiresNote || customNote.trim().length >= 3;
+
   const handleSubmit = async () => {
-    if (cameraState !== "captured" || !previewUrl || submitting) return;
-    await onConfirmSubmit();
+    if (cameraState !== "captured" || !previewUrl || submitting || !isNoteValid) {
+      return;
+    }
+    await onConfirmSubmit(customNote);
     clearPreview();
     stopStream();
   };
@@ -183,7 +197,7 @@ export function CameraSelfieModal({
       aria-labelledby="modal-camera-title"
       className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex flex-col justify-end sm:justify-center p-3 sm:p-4"
     >
-      <div className="bg-white rounded-2xl p-5 w-full max-w-md mx-auto space-y-4 shadow-2xl border border-slate-200">
+      <div className="bg-white rounded-2xl p-5 w-full max-w-md mx-auto space-y-4 shadow-2xl border border-slate-200 max-h-[92dvh] overflow-y-auto">
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <div>
             <h3
@@ -274,6 +288,44 @@ export function CameraSelfieModal({
           )}
         </div>
 
+        {isOutsideRadius && (
+          <div className="space-y-2.5 rounded-xl bg-amber-50 border border-amber-200 p-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold text-amber-800">
+                Di Luar Radius Kampus ({Math.round(distanceMeters ?? 0)} m / maks{" "}
+                {maxRadius} m)
+              </span>
+              <span className="px-2 py-0.5 rounded-md bg-amber-200/80 text-amber-900 text-[10px] font-bold uppercase shrink-0">
+                WFH
+              </span>
+            </div>
+            <div>
+              <label
+                htmlFor="wfh-custom-note"
+                className="block text-[11px] font-semibold text-amber-900 mb-1"
+              >
+                Keterangan WFH / Tugas Luar{" "}
+                {requiresNote ? "(Wajib)" : "(Opsional)"}
+              </label>
+              <textarea
+                id="wfh-custom-note"
+                rows={2}
+                maxLength={200}
+                value={customNote}
+                disabled={submitting}
+                onChange={(e) => setCustomNote(e.target.value)}
+                placeholder="Contoh: Dinas luar, mengajar daring, atau bekerja dari rumah..."
+                className="w-full px-3 py-2 bg-white border border-amber-300 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 resize-none"
+              />
+              {requiresNote && customNote.trim().length < 3 && (
+                <p className="text-[10px] text-amber-800 mt-1">
+                  Isi minimal 3 karakter agar tombol Kirim Presensi aktif.
+                </p>
+              )}
+            </div>
+          </div>
+        )}
+
         <div className="flex space-x-2 pt-1">
           {cameraState === "live" && (
             <button
@@ -310,8 +362,8 @@ export function CameraSelfieModal({
               <button
                 type="button"
                 onClick={handleSubmit}
-                disabled={submitting}
-                className="flex-1 min-h-[44px] py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-xl active:scale-[0.99] transition flex items-center justify-center space-x-1.5 disabled:opacity-60"
+                disabled={submitting || !isNoteValid}
+                className="flex-1 min-h-[44px] py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-xl active:scale-[0.99] transition flex items-center justify-center space-x-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {submitting ? (
                   <>

@@ -1,4 +1,4 @@
 # DRAFT REVISI (KOSONG)
 
-Perbaikan auto-dismiss notifikasi toast di `src/components/shared/Toast.tsx` sudah diterapkan pada 2026-12-07.
+Revisi absensi luar radius (status otomatis WFH + input keterangan custom) beserta penyelarasan tampilan Admin & PDF sudah diterapkan pada 2026-12-14.
 Siap menerima rencana revisi berikutnya.
